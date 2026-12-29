@@ -10,7 +10,7 @@ Contents:
 
 Sign language generation and recognition are essential tasks for establishing effective two-way communication between individuals with hard-of-hearing and the general population. While significant advancements have been made in the recognition of sign languages from various countries, Indian Sign Language generation remains underexplored, particularly using Generative AI technologies.
 Our objective is to develop a generative model capable of producing high-quality images of Indian Sign Language letters, numbers, and some popular words. The Progressive Growing of Generative Adversarial Networks (ProGAN) is known for generating high-resolution images, whereas the Self-Attention Generative Adversarial Network (SAGAN) excels at creating feature-rich images at medium resolutions. Balancing image resolution and detail is important for generating sign language images.
-To address this, we designed a modified Attention-based Generative Adversarial Network (GAN) that combines the strengths of both models to produce feature-rich, high-resolution, and class-conditional Indian Sign Language images. Additionally, we are publishing a large dataset incorporating high-quality images of Indian Sign Language alphabets, numbers, and 129 words.
+To address this, we designed a modified Attention-based Generative Adversarial Network (GAN) that combines the strengths of both models to produce feature-rich, high-resolution, and class-conditional Indian Sign Language images. Additionally, we are publishing a large dataset incorporating high-quality images of Indian Sign Language alphabets, numbers, and few words.
 
 <p align="center">
   <img width="1080" height="450" src="https://github.com/Ajeet-kumar1/Generation-of-Indian-Sign-Language-Letters-and-Numbers/blob/main/samples/dataset_samp.png?raw=true">
@@ -86,13 +86,12 @@ The comeplete training is given in three major steps.
 
 If you have your own dataset then add the path of dataset in ```main.py``` file else if you want to use our dataset then follow given steps:
 
-(i) Download the dataset videos from [this link](https://drive.google.com/drive/folders/1EQfkP9LGNqL8WkwscS7TvQWAQgEjbJxG?usp=sharing)
+(i) Download the dataset videos from [this link](https://huggingface.co/datasets/aidataset1016/Indian-Sign-Language-High-Quality-Data)
 
-(ii) Now in the ```extract.py``` file in this line ```cam = cv2.VideoCapture("./my_video/class_0.mp4")``` add path of a class of video. And also change the root_path to store images corresponding to this class.
+(ii) Now extract zip file.
 
-(iii) Run the following command ```python3 frame_extract.py```
+(iii) Store all subfolders in 'data' folder.
 
-(iii) Repeat the step (ii) and (iii) for remaining classes. Now you have dataset in folder by name ```data```.
 
 *2. Hyperparamater tuning*
 
@@ -109,3 +108,16 @@ python train.py --num_classes 35 --image_size 128
 
 If facing any issue then create an issue in issue section. 
 Happy Learning
+
+Please cite us if using code/paper/dataset
+
+```
+@inproceedings{yadav2024generation,
+  title={Generation of Indian Sign Language Letters, Numbers, and Words},
+  author={Yadav, Ajeet Kumar and Kumar, Nishant and others},
+  booktitle={2024 International Conference on Intelligent Algorithms for Computational Intelligence Systems (IACIS)},
+  pages={1--6},
+  year={2024},
+  organization={IEEE}
+}
+```
