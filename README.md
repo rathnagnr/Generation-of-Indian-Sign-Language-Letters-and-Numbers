@@ -51,7 +51,7 @@ pip install -r requirements.txt
 
 ## Data
 
-Our dataset videos are on [Hugging Face](https://huggingface.co/datasets/aidataset1016/Indian-Sign-Language-High-Quality-Data).
+Our dataset is on [Hugging Face](https://huggingface.co/datasets/aidataset1016/Indian-Sign-Language-High-Quality-Data).
 
 One folder per class. The folder name is the class name, so a folder called `welcome` gives that word its own sign.
 
@@ -90,7 +90,7 @@ The times come from a few training steps at each size. The default is 2 epochs p
 
 ## Inference
 
-Load a trained checkpoint and turn text into sign images. No dataset is needed.
+Load a trained checkpoint and turn text into sign images. No dataset is needed, and if you want to use our trained model then [click here](https://drive.google.com/file/d/1IHfyL4oLNgch0wIW5Sxh8cj_nvYVgnVb/view?usp=drive_link)
 
 ```bash
 python inference.py                                   # newest checkpoint in runs/default, asks for text
