@@ -1,0 +1,6 @@
+runs/
+__pycache__/
+data/
+.history/
+*.pt
+signs.png

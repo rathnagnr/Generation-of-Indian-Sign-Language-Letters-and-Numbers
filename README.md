@@ -1,10 +1,6 @@
 # Generation of Indian Sign Language Letters, Numbers, and Words
 
-## Inference Notebook: [click here](https://colab.research.google.com/drive/1K2yfd00EV7k7xI7zREch1Izm0rxU9zn8?usp=sharing)
-
 ### Official implementation for the paper [Generation of Indian Sign Language Letters, Numbers, and Words](http://arxiv.org/abs/2508.09522)
-#### Note: Our ProGAN code is highly inspired by Abd Elilah TAUIL from [DigitalOcean](https://blog.paperspace.com/implementation-of-progan-from-scratch/)
-Contents:
 
 **1. Description:**
 
@@ -22,9 +18,7 @@ Figure 1: Some samples of our dataset
 **2. Methodology:**
 
 Our proposed architecture consists of two main components: a generator and a discriminator network, as illustrated in below Figure 2.
-The generator takes two inputs in the first stage: a Gaussian latent noise and a class label. At the 64x64
-resolution stage, in between two convolution layers, a Self-attention layer is added. Another Self-attention layer is applied between two convolution layers of resolution 128x128.The critic network, whose structure is almost a mirror
-image of the generator network receives the generator’s output and the class label while training. 
+The generator takes two inputs in the first stage: a Gaussian latent noise and a class label. A self-attention layer is added between the two convolution layers at the 64x64 resolution stage, and another at the 128x128 stage. The critic network, whose structure is almost a mirror image of the generator network, receives the generator's output and the class label while training, and applies self-attention at the same two resolutions. The attention keys and values are max-pooled to 32x32 to save GPU memory. Training uses the WGAN-GP loss.
 <p align="center">
   <img width="900" height="800" src="https://github.com/Ajeet-kumar1/Generation-of-Indian-Sign-Language-Letters-and-Numbers/blob/main/samples/architect.png?raw=true">
 </p>
@@ -40,74 +34,107 @@ Here in this figure sign language output corresponding to sentence "Welcome to t
   <img width="1280" height="250" src="https://github.com/Ajeet-kumar1/Generation-of-Indian-Sign-Language-Letters-and-Numbers/blob/main/samples/string9-1.png">
 </p>
 <p align="center">
-Figure 2: Output of Sign language corresponding to "Welcome to class where you serve" with our model.
+Figure 3: Output of Sign language corresponding to "Welcome to class where you serve" with our model.
 </p>
 
-**3. Setup:**
+## Setup
 
-*1. Clone the repository*
-
-To clone type these command in your terminal line by line.
+An NVIDIA GPU is required (developed on an RTX A6000, 48 GB).
 
 ```bash
 git clone https://github.com/Ajeet-kumar1/Generation-of-Indian-Sign-Language-Letters-and-Numbers.git
 cd Generation-of-Indian-Sign-Language-Letters-and-Numbers
-```
-
-*2. Install Environment via Anaconda/Miniconda*
-```bash
-conda create -n ISLGen python=3.12.2
+conda create -n ISLGen python=3.10
 conda activate ISLGen
-````
-If you want run only on CPU then
-```
 pip install -r requirements.txt
 ```
 
-else if want to install on GPU with cuda toolkit then
+## Data
+
+Our dataset is on [Hugging Face](https://huggingface.co/datasets/aidataset1016/Indian-Sign-Language-High-Quality-Data).
+
+One folder per class. The folder name is the class name, so a folder called `welcome` gives that word its own sign.
+
 ```
-pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu124
+data/
+  0/  1/ ...  A/  B/ ...  welcome/  you/
 ```
 
-**3. Inference**
+To extract frames from a class video: `python extract_frames.py video.mp4 data/A`
 
-To perform inference, you will need the trained model weights. Ensure you have trained the model before attempting inference. Due to space limitations, we are sharing a small pre-trained model capable of generating Indian Sign Language (ISL) letters with dimensions of 64x64. Please note that this model is intended for quick testing and demonstration purposes only. You can download it from [here](https://drive.google.com/file/d/1IHfyL4oLNgch0wIW5Sxh8cj_nvYVgnVb/view?usp=sharing).
-Once downloaded store it into your current working directory and add it's path in inference.py and run below command.
+## Train
 
 ```bash
-python inference.py --step 4 --num_classes 35
-```
-At the terminal, you can input the prompt text for generating the desired image output. This model includes 35 classes, and the generated image resolution is 64x64(step 4). When testing with your own model, please change step (step 0 = 4x4, step 1 = 8x8, step 2 = 16x16, step 3 = 32x32  and so on) and classes accordingly.
-
-**4. Training**
-The comeplete training is given in three major steps.
-
-*1.Dataset preparation*
-
-If you have your own dataset then add the path of dataset in ```main.py``` file else if you want to use our dataset then follow given steps:
-
-(i) Download the dataset videos from [this link](https://huggingface.co/datasets/aidataset1016/Indian-Sign-Language-High-Quality-Data)
-
-(ii) Now extract zip file.
-
-(iii) Store all subfolders in 'data' folder.
-
-
-*2. Hyperparamater tuning*
-
-While training you need to keep parameters based on your requirements.
-
-*3. Train the model*
-
-Add the dataset path in ```train.py``` file, collect all hyperparameters according to config file and run below given commands. Note: Below one is just an example in our case.
-
-```
-mkdir ckpt_attn
-python train.py --num_classes 35 --image_size 128
+python train.py --data data --out runs/default
 ```
 
-If facing any issue then create an issue in issue section. 
-Happy Learning
+- Resolutions grow 8 → 16 → 32 → 64 → 128 → 256 → 512. `--max-size` stops earlier, and `--max-size 1024` adds a 1024×1024 stage, also when resuming from a 512 run.
+- `--epochs` and `--batch-sizes` take one value per resolution, starting at 8×8.
+- Each start first resizes the dataset into RAM (about 33 GB at 512×512 for 42,081 images).
+- Running the same command again resumes. The three newest checkpoints and the last one of every resolution are kept.
+- `runs/default/samples/` gets one image per class after every epoch, and `runs/default/log.csv` the losses. `real_minus_fake` should stay positive.
+
+Measured on an RTX A6000 with 42,081 images and the default batch sizes:
+
+| Resolution | Batch | GPU memory | Minutes per epoch |
+|---|---|---|---|
+| 8 | 32 | 2 GB | 1 |
+| 16 | 32 | 3 GB | 2 |
+| 32 | 32 | 5 GB | 5 |
+| 64 | 32 | 15 GB | 16 |
+| 128 | 16 | 23 GB | 47 |
+| 256 | 16 | 31 GB | 68 |
+| 512 | 8 | 26 GB | 117 |
+
+The times come from a few training steps at each size. The default is 2 epochs per resolution, about 9 hours up to 512×512. The 1024 stage (batch 4, 132 GB of RAM for the images) has not been timed or memory-tested on the GPU.
+
+## Inference
+
+Load a trained checkpoint and turn text into sign images. No dataset is needed, and if you want to use our trained model then [click here](https://drive.google.com/file/d/1IHfyL4oLNgch0wIW5Sxh8cj_nvYVgnVb/view?usp=drive_link)
+
+```bash
+python inference.py                                   # newest checkpoint in runs/default, asks for text
+python inference.py "Welcome to class where you serve"
+python inference.py --checkpoint isl_weights.pt       # a particular file
+```
+
+The result is saved to `signs.png` (`--output` changes it). A word with its own class gives one sign, other words are spelled out, and each space or punctuation mark is a black tile.
+
+| Option | Meaning |
+|---|---|
+| `--checkpoint FILE` | load this file |
+| `--run DIR` | training folder to take the newest checkpoint from (default `runs/default`) |
+| `--size 128` | use the last checkpoint of this resolution in `--run` |
+| `--seed 0` | same images every time |
+| `--per-row 8` | signs per row |
+
+To share a model, save only its inference weights, which is a much smaller file than a training checkpoint:
+
+```bash
+python inference.py --export isl_weights.pt
+```
+
+## Evaluate
+
+```bash
+python evaluate.py --run runs/default
+```
+
+Reports FID and Inception Score with torchvision's ImageNet InceptionV3. The paper does not give its exact protocol, so compare these numbers between your own runs, not with the paper's tables. The BLEU evaluation is not included (it needs a separately trained sign classifier).
+
+## Where this follows the paper, and where it does not
+
+Followed: 8×8 first stage, weight-standardised convolutions, pixel normalisation, attention at 64×64 and 128×128 in both networks, a label map from a linear layer to 512×512, minibatch standard deviation, WGAN-GP with λ = 10, Adam (1e-3, 0.0, 0.99), latent size 512, the batch sizes.
+
+Choices made here:
+
+- Standardised weights are rescaled by a fixed gain; without it activations grow with layer width.
+- Attention keys and values are max-pooled to 32×32. Full attention at 128×128 does not fit in GPU memory.
+- The fade-in factor α rises on a fixed schedule over the first half of each stage.
+- A small drift penalty on critic scores and an averaged copy of the generator (both from ProGAN) are added.
+- Epochs per stage are not given in the paper.
+
+## Citation
 
 Please cite us if using code/paper/dataset
 
